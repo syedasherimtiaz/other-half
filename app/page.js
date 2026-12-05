@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { HeartMark, StarMark } from "@/components/BrandIcons";
@@ -28,6 +28,18 @@ export default function LandingPage() {
   const [starting, setStarting] = useState(false);
   const [cameraError, setCameraError] = useState("");
   const [serverError, setServerError] = useState("");
+  const [missingDbEnv, setMissingDbEnv] = useState([]);
+
+  useEffect(() => {
+    fetch("/api/health", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.vercel && d?.persistence !== "supabase") {
+          setMissingDbEnv(d.missingEnv || ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleStart = async () => {
     if (starting) return;
@@ -170,6 +182,22 @@ export default function LandingPage() {
               >
                 Try Again
               </button>
+            </div>
+          )}
+
+          {missingDbEnv.length > 0 && (
+            <div
+              role="status"
+              className="mt-5 w-full max-w-md border border-[#C7BEB2] bg-[#F8F6F0] p-4"
+            >
+              <p className="font-mono-label text-[10px] font-bold uppercase tracking-[0.18em] text-[#8B2E2E]">
+                Vercel Database Not Configured
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#5C5750]">
+                Add {missingDbEnv.join(" and ")} in Vercel Environment Variables
+                and redeploy so captured photos save reliably across requests
+                and devices.
+              </p>
             </div>
           )}
 
