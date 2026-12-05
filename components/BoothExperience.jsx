@@ -17,6 +17,15 @@ const FILTER_OPTIONS = [
   { id: "original", label: "Original" },
 ];
 
+async function safeParseJson(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { error: text && text.length < 180 ? text : `Server error (${res.status})` };
+  }
+}
+
 export default function BoothExperience({ sessionId }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -97,7 +106,7 @@ export default function BoothExperience({ sessionId }) {
         }`;
 
       const res = await fetch(url, { headers, cache: "no-store" });
-      const data = await res.json();
+      const data = await safeParseJson(res);
       if (!res.ok) {
         throw new Error(data.error || "Unable to open this photo booth.");
       }
@@ -247,7 +256,7 @@ export default function BoothExperience({ sessionId }) {
           headers,
           body: formData,
         });
-        const data = await res.json();
+        const data = await safeParseJson(res);
         if (!res.ok) throw new Error(data.error || "Could not save captured photo.");
         setSession(data.session);
         return data.session;
@@ -305,7 +314,7 @@ export default function BoothExperience({ sessionId }) {
           `/api/sessions/${encodeURIComponent(sessionId)}/photos?poseNumber=${photo.poseNumber}`,
           { method: "DELETE", headers }
         );
-        const data = await res.json();
+        const data = await safeParseJson(res);
         if (res.ok && data.session) latest = data.session;
       }
       setSession(latest);
@@ -359,7 +368,7 @@ export default function BoothExperience({ sessionId }) {
         }),
       });
 
-      const data = await res.json();
+      const data = await safeParseJson(res);
       if (!res.ok) throw new Error(data.error || "Could not save framing.");
       setSession(data.session);
       if (data.session.status === "completed") {
@@ -382,7 +391,7 @@ export default function BoothExperience({ sessionId }) {
         `/api/sessions/${encodeURIComponent(sessionId)}/photos?poseNumber=${poseNumber}`,
         { method: "DELETE", headers }
       );
-      const data = await res.json();
+      const data = await safeParseJson(res);
       if (!res.ok) throw new Error(data.error || "Could not remove pose.");
       setSession(data.session);
     } catch (err) {
@@ -401,7 +410,7 @@ export default function BoothExperience({ sessionId }) {
         headers,
         body: JSON.stringify({ stripFilter }),
       });
-      const data = await res.json();
+      const data = await safeParseJson(res);
       if (!res.ok) throw new Error(data.error || "Could not update film style.");
       setSession(data.session);
     } catch (err) {

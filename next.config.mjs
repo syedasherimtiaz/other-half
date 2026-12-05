@@ -4,6 +4,9 @@ const nextConfig = {
     unoptimized: true,
   },
   serverExternalPackages: ["node:sqlite"],
+  outputFileTracingIncludes: {
+    "/api/**/*": ["./assets/tracks/**/*"],
+  },
 };
 
 export default nextConfig;

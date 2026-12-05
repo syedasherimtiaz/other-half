@@ -13,15 +13,26 @@ import {
   stopMediaStream,
 } from "@/lib/camera-stream";
 
+async function safeParseJson(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { error: text && text.length < 180 ? text : `Server error (${res.status})` };
+  }
+}
+
 export default function LandingPage() {
   const router = useRouter();
   const soundtrack = useSoundtrack();
   const [starting, setStarting] = useState(false);
   const [cameraError, setCameraError] = useState("");
+  const [serverError, setServerError] = useState("");
 
   const handleStart = async () => {
     if (starting) return;
     setCameraError("");
+    setServerError("");
     setStarting(true);
 
     // Start playing Last Christmas immediately on user START click
@@ -32,11 +43,18 @@ export default function LandingPage() {
       // Request camera permission immediately when START is clicked
       stream = await requestCameraStream("user");
       setPendingCameraStream(stream);
+    } catch (err) {
+      soundtrack?.pause();
+      setCameraError(formatCameraError(err));
+      setStarting(false);
+      return;
+    }
 
+    try {
       const res = await fetch("/api/sessions", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Could not start photo booth.");
+      const data = await safeParseJson(res);
+      if (!res.ok || !data?.session?.id) {
+        throw new Error(data?.error || `Could not start photo booth (${res.status}).`);
       }
 
       try {
@@ -55,25 +73,10 @@ export default function LandingPage() {
 
       router.push(`/booth/${data.session.id}?autocam=1`);
     } catch (err) {
-      if (stream) {
-        setPendingCameraStream(null);
-        stopMediaStream(stream);
-      }
+      setPendingCameraStream(null);
+      stopMediaStream(stream);
       soundtrack?.pause();
-      const isCamErr =
-        err?.name === "NotAllowedError" ||
-        err?.name === "PermissionDeniedError" ||
-        err?.name === "NotFoundError" ||
-        err?.name === "DevicesNotFoundError" ||
-        err?.name === "NotReadableError" ||
-        err?.name === "TrackStartError" ||
-        err?.code === "NOT_SUPPORTED";
-
-      setCameraError(
-        isCamErr
-          ? formatCameraError(err)
-          : err?.message || "Something went wrong. Please try again."
-      );
+      setServerError(err?.message || "Could not create photo booth session. Please try again.");
       setStarting(false);
     }
   };
@@ -145,6 +148,27 @@ export default function LandingPage() {
                 className="mt-3 rounded-full border border-[#171615] px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#171615] transition hover:bg-[#171615] hover:text-[#F8F6F0]"
               >
                 Try Camera Again
+              </button>
+            </div>
+          )}
+
+          {serverError && (
+            <div
+              role="alert"
+              className="mt-5 w-full max-w-md border border-[#C7BEB2] bg-[#F8F6F0] p-4"
+            >
+              <p className="font-mono-label text-[10px] font-bold uppercase tracking-[0.18em] text-[#8B2E2E]">
+                Could Not Open Booth
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#5C5750]">
+                {serverError}
+              </p>
+              <button
+                type="button"
+                onClick={handleStart}
+                className="mt-3 rounded-full border border-[#171615] px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#171615] transition hover:bg-[#171615] hover:text-[#F8F6F0]"
+              >
+                Try Again
               </button>
             </div>
           )}
