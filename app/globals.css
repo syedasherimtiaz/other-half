@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+:root {
+  --bg-main: #efe9e1;
+  --text-primary: #171615;
+  --text-muted: #6f6a63;
+  --paper-frame: #f8f6f0;
+  --slot-empty: #111110;
+  --border-warm: #d6cec3;
+  --border-subtle: #e2dbd1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display), sans-serif;
+}
+
+.font-mono-label {
+  font-family: var(--font-mono), monospace;
+}
+
+/* Vintage paper strip subtle tactile surface */
+.paper-strip-surface {
+  background-color: var(--paper-frame);
+  background-image: radial-gradient(
+      rgba(23, 22, 21, 0.025) 0.5px,
+      transparent 0.5px
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(235, 227, 214, 0.22) 100%);
+  background-size: 6px 6px, 100% 100%;
+  box-shadow: 0 20px 50px rgba(23, 22, 21, 0.09), 0 2px 8px rgba(23, 22, 21, 0.05);
+}
+
+/* Subtle scalloped top & bottom edge mask for photo strip */
+.scalloped-strip-edge-top {
+  background-image: radial-gradient(circle at 10px 0px, transparent 6px, var(--paper-frame) 6.5px);
+  background-size: 20px 10px;
+  background-repeat: repeat-x;
+}
+
+.scalloped-strip-edge-bottom {
+  background-image: radial-gradient(circle at 10px 10px, transparent 6px, var(--paper-frame) 6.5px);
+  background-size: 20px 10px;
+  background-repeat: repeat-x;
+}
+
+/* Range input styling for crop zoom and audio scrubber */
+input[type="range"].booth-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].booth-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--border-warm);
+  border-radius: 999px;
+}
+
+input[type="range"].booth-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  margin-top: -6px;
+  border: 2px solid var(--paper-frame);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+input[type="range"].booth-range::-moz-range-track {
+  height: 2px;
+  background: var(--border-warm);
+  border-radius: 999px;
+}
+
+input[type="range"].booth-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  border: 2px solid var(--paper-frame);
+}
