@@ -52,6 +52,12 @@ export default function BoothExperience({ sessionId }) {
   // Camera booth mode: null (inactive) or array of pose numbers e.g. [1,2,3,4] or [2]
   const [cameraTargetPoses, setCameraTargetPoses] = useState(null);
   const autoCamTriggeredRef = useRef(false);
+  const isCameraActiveRef = useRef(false);
+  isCameraActiveRef.current = Boolean(cameraTargetPoses && cameraTargetPoses.length > 0);
+  const latestSessionKeyRef = useRef("");
+  latestSessionKeyRef.current = session
+    ? `${session.status}:${session.updatedAt}:${session.photos?.length}:${session.stripFilter}`
+    : "";
 
   // Crop modal state (adjusting framing of captured photo)
   const [cropState, setCropState] = useState(null);
@@ -201,7 +207,25 @@ export default function BoothExperience({ sessionId }) {
     });
     es.onerror = () => setLiveConnected(false);
 
+    // Lightweight polling fallback so serverless deployments (e.g. Vercel) also sync across instances
+    const pollInterval = setInterval(async () => {
+      if (isCameraActiveRef.current) return;
+      try {
+        const updated = await fetchSession();
+        const nextKey = `${updated.status}:${updated.updatedAt}:${updated.photos?.length}:${updated.stripFilter}`;
+        if (nextKey !== latestSessionKeyRef.current) {
+          setSession(updated);
+          if (updated.status === "completed") {
+            setCreatorStep("complete");
+          }
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }, 4500);
+
     return () => {
+      clearInterval(pollInterval);
       es.close();
       setLiveConnected(false);
     };
