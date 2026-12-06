@@ -56,4 +56,16 @@ ALTER TABLE photo_booth_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE photos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE songs ENABLE ROW LEVEL SECURITY;
 
--- Private storage bucket 'booth-media' should be created as non-public in Supabase Storage.
+-- Grant table privileges to service_role (required on newer Supabase projects)
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL ON TABLE public.photo_booth_sessions TO service_role;
+GRANT ALL ON TABLE public.songs TO service_role;
+GRANT ALL ON TABLE public.photos TO service_role;
+
+-- Private storage bucket 'booth-media' (non-public)
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('booth-media', 'booth-media', false)
+ON CONFLICT (id) DO NOTHING;
+
+-- Refresh PostgREST schema cache immediately
+NOTIFY pgrst, 'reload schema';
